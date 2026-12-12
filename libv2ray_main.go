@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/xtls/xray-core/app/dispatcher"
 	coreapplog "github.com/xtls/xray-core/app/log"
 	corecommlog "github.com/xtls/xray-core/common/log"
 	corefilesystem "github.com/xtls/xray-core/common/platform/filesystem"
@@ -154,6 +155,9 @@ func ReconcileBrowserDialer(dialerAddr string) {
 // doShutdown shuts down the Xray instance and cleans up resources
 func (x *CoreController) doShutdown() {
 	if x.coreInstance != nil {
+		if d := dispatcherOf(x.coreInstance); d != nil {
+			dispatcher.UntrackConnections(d)
+		}
 		if err := x.coreInstance.Close(); err != nil {
 			log.Printf("core shutdown error: %v", err)
 		}
@@ -184,6 +188,9 @@ func (x *CoreController) doStartLoop(configContent string) error {
 		return fmt.Errorf("startup failed: %w", err)
 	}
 
+	if d := dispatcherOf(x.coreInstance); d != nil {
+		dispatcher.TrackConnections(d, nil)
+	}
 	x.CallbackHandler.Startup()
 	x.CallbackHandler.OnEmitStatus(0, "Started successfully, running")
 
