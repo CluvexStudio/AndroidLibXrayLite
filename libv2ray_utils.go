@@ -112,11 +112,12 @@ func newProbeInstance(ctx context.Context, configContent string) (*core.Instance
 	}
 
 	config.Inbound = nil
+	ownLog := runningCores.Load() == 0
 	var essentialApp []*serial.TypedMessage
 	for _, app := range config.App {
 		if app.Type == "xray.app.proxyman.OutboundConfig" ||
 			app.Type == "xray.app.dispatcher.Config" ||
-			app.Type == "xray.app.log.Config" {
+			(ownLog && app.Type == "xray.app.log.Config") {
 			essentialApp = append(essentialApp, app)
 		}
 	}

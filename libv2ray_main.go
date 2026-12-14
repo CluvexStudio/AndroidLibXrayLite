@@ -52,6 +52,8 @@ type lifecycleNotification struct {
 // Xray reads process-wide environment settings during instance initialization.
 var coreInitMu sync.Mutex
 
+var runningCores atomic.Int32
+
 // CoreCallbackHandler defines interface for receiving callbacks and notifications from the core service
 type CoreCallbackHandler interface {
 	Startup() int
@@ -175,6 +177,7 @@ func (x *CoreController) StopLoop() (err error) {
 	instance := x.instance
 	x.instance, x.stats = nil, nil
 	x.running.Store(false)
+	runningCores.Add(-1)
 	if d := dispatcherOf(instance); d != nil {
 		dispatcher.UntrackConnections(d)
 	}
@@ -259,6 +262,7 @@ func startCore(configContent string, tunFd int32) (*core.Instance, error) {
 		}
 		return nil, fmt.Errorf("startup failed: %w", err)
 	}
+	runningCores.Add(1)
 	return instance, nil
 }
 
